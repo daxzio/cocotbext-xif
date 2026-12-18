@@ -169,15 +169,19 @@ IGNORE_ARGS += -Wno-SIDEEFFECT
 BUILD_ARGS += -j$(shell nproc 2>/dev/null || echo 8)
 
 # Verilator 5.052+ OOMs elaborating Ara (ConstVisitor stack). CI and local sim use 5.050.
-# Detail: VERILATOR-5.052.md. Override with VERILATOR_BIN_DIR when needed.
+# Detail: VERILATOR-5.052.md. In order: VERILATOR_BIN_DIR if set; verilator on
+# PATH if it is 5.050 (e.g. module load verilator/5.050); else the newest 5.050
+# in any spack tree under /cadtools; else stop rather than run 5.052+.
 ifeq ($(SIM),verilator)
-VERILATOR_5050_OK := $(shell verilator --version 2>/dev/null | grep -q '5\.050' && echo 1)
 ifeq ($(strip $(VERILATOR_BIN_DIR)),)
-VERILATOR_5050_BIN := $(firstword $(wildcard /cadtools/spack-2025/opt/linux-ubuntu24.04-skylake/gcc-13.3.0/verilator/5.050-*/bin))
+VERILATOR_5050_OK := $(shell verilator --version 2>/dev/null | grep -q '^Verilator 5\.050 ' && echo 1)
+ifneq ($(VERILATOR_5050_OK),1)
+VERILATOR_5050_BIN := $(lastword $(sort $(wildcard /cadtools/spack-*/opt/*/*/verilator/5.050-*/bin)))
 ifneq ($(strip $(VERILATOR_5050_BIN)),)
 VERILATOR_BIN_DIR := $(VERILATOR_5050_BIN)
-else ifneq ($(VERILATOR_5050_OK),1)
-$(error tests/test_ara requires Verilator 5.050; 5.052+ OOM on Ara. See VERILATOR-5.052.md)
+else
+$(error tests/test_ara requires Verilator 5.050 (5.052+ OOM on Ara, see VERILATOR-5.052.md). Put 5.050 first on PATH or set VERILATOR_BIN_DIR to its bin directory)
+endif
 endif
 endif
 endif
