@@ -1646,7 +1646,7 @@ module sphincs_ops (
 					is_any_launch = 1'b0;
 				end
 			endcase
-		else if (state_d == 3'd0) begin
+		else if (state_q >= 3'd5) begin
 			op_type_d = 2'b00;
 			simple_d = 1'b0;
 		end

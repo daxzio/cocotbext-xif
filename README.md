@@ -154,7 +154,7 @@ device = XifDevice(bus, dut.clk_i, handler=handler)
 
 Vendored simulation RTL lives under `tests/rtl/` (refresh with `scripts/vendor_test_rtl.sh` before large Ara/HORCRUX updates).
 
-From the repo root (all suites, Verilator by default). CI: **Verilator** (`test_xif_verilator.yml`) and **xezim** (`test_xif_xezim.yml`) run the full suite; **Icarus** root-suite CI is held until [docs/icarus-thash-hang.md](docs/icarus-thash-hang.md) is resolved (`test_thash1` vvp freeze).
+From the repo root (all suites, Verilator by default). CI: **Verilator** (`test_xif_verilator.yml`) and **xezim** (`test_xif_xezim.yml`) run the full suite; **Icarus** has no root-suite CI yet; the `test_thash1` vvp freeze that held it back is fixed in the RTL ([docs/icarus-thash-hang.md](docs/icarus-thash-hang.md)).
 
 ```bash
 source ~/.venv/horcrux-3.13.5/bin/activate   # or your cocotb venv
