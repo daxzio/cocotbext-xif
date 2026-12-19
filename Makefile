@@ -25,9 +25,10 @@ default: sim
 xezim:
 	$(MAKE) sim SIM=xezim
 
-# Verilator is the primary flow. tests/test_ara pins VERILATOR_BIN_DIR to spack
-# 5.050 in its Makefile (5.052+ OOM in ConstVisitor on Ara). Other suites use
-# Verilator from PATH. See tests/test_ara/VERILATOR-5.052.md.
+# Verilator is the primary flow. tests/test_ara requires Verilator 5.050 (5.052+
+# OOM in ConstVisitor on Ara): 5.050 on PATH, else a spack 5.050 under /cadtools,
+# else VERILATOR_BIN_DIR. Other suites use Verilator from PATH.
+# See tests/test_ara/VERILATOR-5.052.md.
 sim verilator: $(XIF_SUITES)
 
 icarus:

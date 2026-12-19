@@ -62,6 +62,14 @@ ifeq ($(TOPLEVEL_LANG),verilog)
 	endif
 endif
 
+# verilated.mk has OBJCACHE ?= ccache when Verilator's build host had ccache, so the
+# C++ build fails (Error 127) where ccache is missing. Build without it there.
+ifeq ($(SIM),verilator)
+    ifeq ($(shell command -v ccache 2>/dev/null),)
+        export OBJCACHE :=
+    endif
+endif
+
 ifeq ($(WAVES),1)
     #DEFINES += COCOTB_WAVES=1
 	ifeq ($(SIM),verilator)

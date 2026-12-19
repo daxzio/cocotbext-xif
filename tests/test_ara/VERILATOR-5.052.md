@@ -4,7 +4,9 @@ Do not start `make sim SIM=verilator` against Verilator 5.052 or later in this d
 
 ## What is pinned
 
-`tests/test_ara/Makefile` sets `VERILATOR_BIN_DIR` to the spack 5.050 bin before the cocotb rules are included, and errors if that tree is missing. `make sim SIM=verilator` in this directory does not follow `PATH`.
+`tests/test_ara/Makefile` chooses Verilator before the cocotb rules are included. It takes `VERILATOR_BIN_DIR` if set, then `verilator` on `PATH` if that is 5.050, then the newest `/cadtools/spack-*/opt/*/*/verilator/5.050-*/bin`. If none is 5.050 it stops with an error. It never runs 5.052 or later from `PATH`.
+
+The note below was measured with this install, which has since been replaced by a spack-2027 build of the same release:
 
 ```text
 /cadtools/spack-2025/opt/linux-ubuntu24.04-skylake/gcc-13.3.0/verilator/5.050-dco5jf2a4yvqukp3yuesxjvxhywxoptd/bin
@@ -42,8 +44,8 @@ No GitHub issue is filed yet. Draft title: "Out of memory: ConstVisitor recurses
 
 ## What not to do
 
-- Do not `module load verilator` and then `make sim SIM=verilator` here.
-- Do not delete the `VERILATOR_BIN_DIR` pin.
+- Do not override `VERILATOR_BIN_DIR` with a 5.052+ install. `module load verilator` (5.054) is safe only because the Makefile then switches to a spack 5.050, or stops if there is none. `module load verilator/5.050` is the direct route.
+- Do not delete the 5.050 selection in the Makefile.
 - Do not pass `WAVES=1` while investigating this. The untraced elaboration is already enough to swap a 32 GB machine.
 - Do not treat a missing `%Error` as a hang to wait out. Kill `verilator_bin` if RSS climbs through several gigabytes before `Vtop.mk` exists. Prefer a cgroup `MemoryMax` with `MemorySwapMax=0`.
 

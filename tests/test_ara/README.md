@@ -17,7 +17,13 @@ Optionally, in `tests/rtl/ara/hardware`: run `make checkout` and `make apply-pat
 
 ## Verilator version
 
-Use **Verilator 5.050**. The Makefile sets `VERILATOR_BIN_DIR` to the spack 5.050 install, so `make sim SIM=verilator` does not follow whatever `verilator` is on `PATH`.
+Use **Verilator 5.050**. The Makefile picks it in this order:
+
+1. `VERILATOR_BIN_DIR`, if set.
+2. `verilator` on `PATH`, if it is 5.050 (for example after `module load verilator/5.050`).
+3. The newest `/cadtools/spack-*/opt/*/*/verilator/5.050-*/bin`.
+
+If none of these is 5.050 it stops with an error, rather than run 5.052 or later from `PATH`.
 
 **5.052 and 5.054 are not usable for this test.** `module load verilator` is 5.054 (2026-11-01). Elaborating Ara sits in `verilator_bin` after the AST is built: `ConstVisitor` recurses down a deep expression and the C stack grows until the process is killed. There is no `%Error` and no `Vtop.mk`. 5.050 finishes the same elaborate at about 1.7 GB with a 2 MB stack. This is not [verilator#6561](https://github.com/verilator/verilator/issues/6561) and not the DFG passes. Full note: [VERILATOR-5.052.md](VERILATOR-5.052.md).
 
