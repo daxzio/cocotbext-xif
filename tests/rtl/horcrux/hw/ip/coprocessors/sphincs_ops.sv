@@ -225,7 +225,9 @@ module sphincs_ops
           op_type_d = OP_TYPE_NONE; is_any_launch = 1'b0;
         end
       endcase
-    end else if (state_d == IDLE) begin
+    end else if (state_q >= STORE_RESULT) begin
+      // Same as state_d == IDLE (STORE_RESULT or an invalid code). Reading state_d here made
+      // this block and the FSM block glitch each other forever on Icarus.
       op_type_d = OP_TYPE_NONE;
       simple_d  = 1'b0;
     end

@@ -1,6 +1,19 @@
 # Icarus: `test_horcrux.test_thash1` hang (local debug ledger)
 
-**Status:** open — do **not** enable root `make sim SIM=icarus` or a dedicated Icarus XIF CI workflow until this is fixed.
+**Status:** fixed in the RTL (see [Root cause and fix](#root-cause-and-fix)). With the fix, test_horcrux passes on Icarus master, like the other Icarus-capable suites. The rest of this file is the investigation history.
+
+## Root cause and fix
+
+Two `always_comb` blocks in `sphincs_ops` woke each other forever in the same time step:
+
+- the op-type block writes `is_any_launch` (default `0`, then `1`) and read `state_d` in `else if (state_d == IDLE)`;
+- the FSM block reads `is_any_launch` and writes `state_d` (default `state_q`, then the next state).
+
+There is no logical loop, but each run of a block glitches its output (`1 -> 0 -> 1`), every value change wakes the other block, and Icarus never leaves the time step (sim time stuck at 1510 ns, right after THASH is issued). Verilator and xezim settle it. Icarus maintainers treat this coding pattern as the design's problem, not a simulator bug ([steveicarus/iverilog#1145](https://github.com/steveicarus/iverilog/issues/1145)).
+
+Fix: in the `else` branch `state_q != IDLE`, so `state_d == IDLE` holds exactly when `state_q` is `STORE_RESULT` or an invalid code. The op-type block now tests `state_q >= STORE_RESULT` and no longer reads `state_d`; the logic is unchanged. The same one-line change is in the committed sv2v netlist `tests/test_horcrux/horcrux_xif_wrapper.v` (a `make sv2v` regeneration gives the same line, plus renamed `sv2v_tmp_*`/`sv2v_cast_*` identifiers).
+
+How it was found: run vvp under gdb through cocotb (`SIM_CMD_PREFIX="gdb -batch -x cmds --args"`), compile with `COMPILE_ARGS=-pfileline=1`, interrupt, and print `running_thread->parent_scope`, `filenm_` and `lineno_`: the two blocks alternate.
 
 ## Symptom
 
@@ -57,7 +70,7 @@ Correct SV; **did not** fix the THASH freeze.
 | `HORCRUX_NO_MONITOR=1` | Skip monitor (mostly obsolete after monitor fix) |
 | `HORCRUX_LOAD_DEBUG=1` | Log each LOAD pair |
 
-## Likely root cause (THASH path)
+## Suspects considered before the root cause was found (THASH path)
 
 Multi-cycle **SPHINCS+ / `sphincs_ops`** + **Keccak** after THASH is accepted. Suspects on Icarus/sv2v only:
 
@@ -81,17 +94,10 @@ Verilator control:
 WAVES=0 HORCRUX_THASH1_ONE_CASE=1 COCOTB_TESTCASE=test_thash1 make sim SIM=verilator
 ```
 
-## Next steps (when resuming)
-
-1. `$display` / small vvp-only TB on first posedge after THASH accept — confirm `sphincs_active`, `state_q`, `keccak_input` mux.
-2. Try registered `keccak_input` (one cycle) in vendored `horcrux.sv` for Icarus bring-up.
-3. Bisect `sphincs_ops.sv` always_comb vs Verilator wave at 1500–1600 ns.
-4. Until fixed: **exclude** `test_thash1`, `test_thash2`, `test_prf_addr` from any future Icarus CI matrix (or run horcrux with `COCOTB_TEST_FILTER` negation).
-
 ## CI policy
 
 | Workflow | Ship? |
 |----------|--------|
 | `test_xif_verilator.yml` | yes |
 | `test_xif_xezim.yml` | yes (side-by-side with Verilator) |
-| Full-suite Icarus `make sim SIM=icarus` | **no** until THASH hang is fixed |
+| Full-suite Icarus `make sim SIM=icarus` | possible now (test_ara excepted, Verilator only); not added yet |
